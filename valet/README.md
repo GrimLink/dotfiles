@@ -1,6 +1,6 @@
 ---
 Site: https://laravel.com/docs/valet
-Updated: 2026-11-10
+Updated: 2026-12-21
 Requires: [brew, php, composer]
 ---
 
@@ -15,6 +15,18 @@ Requires PHP and Composer to be installed first (via `install-system.sh`). Insta
 ```sh
 ./valet/install.sh
 ```
+
+## Update
+
+Updates Valet through Composer and runs `valet install` only when the version changed (or with `--force`).
+
+```sh
+./valet/update.sh
+```
+
+`valet install` renews the certificate of every secured site. When macOS no longer trusts the Valet CA, Valet asks to trust it again through a password dialog. That dialog cannot show over SSH or from a script, so Valet stops halfway with nginx down and HTTPS gone. The script checks the CA first. Only when it is not trusted, it allows trust changes for the length of the install and restores the original rule when it exits, also on failure. Afterwards it checks the CA and `valet status`.
+
+Run it from a Terminal, since `valet install` and restoring the rule ask for your password.
 
 ## Database
 
