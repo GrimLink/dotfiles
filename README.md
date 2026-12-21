@@ -36,7 +36,7 @@ Feel free to explore and adapt them to suit your development needs.
 
 - [Claude Code](https://claude.ai/claude-code)
 - [NVM](https://github.com/nvm-sh/nvm) for Node version management
-- [Laravel Valet](https://laravel.com/docs/valet) with MySQL 8.4
+- [Laravel Valet](https://laravel.com/docs/valet) with MariaDB 11.8 (LTS)
 - [Magento2](https://developer.adobe.com/open/magento) tools (Mailhog, Redis, Opensearch, n98-magerun2, mage)
 
 ### _Library
