@@ -20,12 +20,12 @@ Syncs all bin scripts to `~/bin/`.
 
 Creates an editorconfig based on the type of project.
 
-## Magento `magento-varnish`
+## Magento `m2varnish`
 
 Starts and stops a temporary Varnish in Docker in front of the Magento site of the current folder. See [Varnish](../magento/README.md#varnish) for the steps.
 
 ```sh
-magento-varnish start|stop|status|purges|vcl
+m2varnish start|stop|status|purges|vcl
 ```
 
 ## Git

@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Temporary Varnish in front of a Valet Magento site, in Docker (OrbStack)
-# Run from the Magento root: magento-varnish start|stop|status|purges|vcl
+# Run from the Magento root: m2varnish start|stop|status|purges|vcl
 
 set -eo pipefail
 
@@ -30,7 +30,7 @@ function magento() {
   if command -v mage >/dev/null 2>&1; then
     mage "$@"
   else
-    php bin/magento "$@"
+    bin/magento "$@"
   fi
 }
 
@@ -72,8 +72,8 @@ function start() {
   echo ""
   echo "Request a page through Varnish:"
   echo "  curl -sI -H 'Host: ${host}' -H 'X-Forwarded-Proto: https' http://127.0.0.1:${PORT}/"
-  echo "Watch purges: magento-varnish purges"
-  echo "Stop and switch back: magento-varnish stop"
+  echo "Watch purges: m2varnish purges"
+  echo "Stop and switch back: m2varnish stop"
 }
 
 function stop() {
@@ -99,5 +99,5 @@ case "${1}" in
   status) status ;;
   purges) docker exec -it "$NAME" varnishlog -g request -q 'ReqMethod eq "PURGE"' ;;
   vcl) echo "$VCL" ;;
-  *) echo "Usage: magento-varnish start|stop|status|purges|vcl" ;;
+  *) echo "Usage: m2varnish start|stop|status|purges|vcl" ;;
 esac

@@ -39,14 +39,14 @@ Installs the CLI tools: `mage`, `n98-magerun2`, and `magento-cache-clean`.
 
 A temporary Varnish in front of one Magento site, to test full page caching and purges the way production runs them. It runs in Docker (OrbStack) and uses the plain http server Valet already has for every secured site (`127.0.0.1:60`) as backend, so nginx and the site stay untouched.
 
-The command is `magento-varnish` from `bin` (synced to `~/bin` by `./bin/setup.sh`). Run it from the Magento root.
+The command is `m2varnish` from `bin` (synced to `~/bin` by `./bin/setup.sh`). Run it from the Magento root.
 
 ### 1. Start
 
 Start OrbStack, then:
 
 ```sh
-magento-varnish start
+m2varnish start
 ```
 
 This generates the Magento VCL into `var/varnish/default.vcl` (backend `host.docker.internal:60`, no health probe, purges allowed from any address), starts the container `varnish-<folder name>` on `127.0.0.1:6081` and switches Magento to Varnish (`system/full_page_cache/caching_application` 2 and `http_cache_hosts` `127.0.0.1:6081`).
@@ -72,7 +72,7 @@ In developer mode `X-Magento-Cache-Debug` shows `MISS` on the first request and 
 ### 4. Watch purges
 
 ```sh
-magento-varnish purges
+m2varnish purges
 ```
 
 Shows every PURGE request Magento sends. `docker exec varnish-<folder name> varnishstat -1 -f MAIN.bans` counts them.
@@ -80,7 +80,7 @@ Shows every PURGE request Magento sends. `docker exec varnish-<folder name> varn
 ### 5. Stop
 
 ```sh
-magento-varnish stop
+m2varnish stop
 ```
 
 Removes the container and switches Magento back to the built in cache. `http_cache_hosts` stays in `app/etc/env.php`, it is ignored with the built in cache. Turn the debug bar back on if you turned it off.
@@ -93,6 +93,6 @@ Removes the container and switches Magento back to the built in cache. `http_cac
 | `VARNISH_BACKEND_PORT` | `60` | Port of the Valet http server |
 | `VARNISH_IMAGE` | `varnish:7.6` | Docker image |
 
-`magento-varnish status` shows the container and the cache setting, `magento-varnish vcl` the path of the generated VCL.
+`m2varnish status` shows the container and the cache setting, `m2varnish vcl` the path of the generated VCL.
 
 Browsers can not use it directly: the site runs on https and this Varnish has no TLS. Test with `curl`, which is enough to see caching and purges.
