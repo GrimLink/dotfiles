@@ -1,0 +1,103 @@
+#!/bin/bash
+
+# Temporary Varnish in front of a Valet Magento site, in Docker (OrbStack)
+# Run from the Magento root: magento-varnish start|stop|status|purges|vcl
+
+set -eo pipefail
+
+RESET='\033[0m'
+GREEN='\033[1;32m'
+RED='\033[1;31m'
+
+ROOT="$(pwd)"
+NAME="varnish-$(basename "$ROOT")"
+PORT="${VARNISH_PORT:-6081}"
+# Valet serves every secured site over plain http on its loopback port 60 too
+BACKEND_PORT="${VARNISH_BACKEND_PORT:-60}"
+IMAGE="${VARNISH_IMAGE:-varnish:7.6}"
+VCL="$ROOT/var/varnish/default.vcl"
+
+function StepSection() {
+  echo -e "${GREEN}$@${RESET}"
+}
+
+function Fail() {
+  echo -e "${RED}$@${RESET}" >&2
+  exit 1
+}
+
+function magento() {
+  if command -v mage >/dev/null 2>&1; then
+    mage "$@"
+  else
+    php bin/magento "$@"
+  fi
+}
+
+function site_host() {
+  magento config:show web/secure/base_url | sed -E 's#^https?://([^/]+)/?.*#\1#'
+}
+
+function start() {
+  command -v docker >/dev/null 2>&1 || Fail "Docker is not running, start OrbStack first"
+
+  StepSection "Generating the Magento VCL for backend host.docker.internal:${BACKEND_PORT}"
+  mkdir -p "$(dirname "$VCL")"
+  magento varnish:vcl:generate \
+    --backend-host=host.docker.internal \
+    --backend-port="$BACKEND_PORT" \
+    --export-version=7 \
+    --output-file="$VCL"
+
+  # Valet answers the health probe with another site when it has no Host header, so drop the probe.
+  # Purges come from PHP on the host through the Docker gateway, so allow every address.
+  perl -0pi -e 's/\n\s*\.probe = \{.*?\n\s*\}//s' "$VCL"
+  perl -0pi -e 's/acl purge \{.*?\}/acl purge {\n    "0.0.0.0"\/0;\n}/s' "$VCL"
+
+  StepSection "Starting ${NAME} on 127.0.0.1:${PORT}"
+  docker rm -f "$NAME" >/dev/null 2>&1 || true
+  docker run -d --name "$NAME" \
+    -p "127.0.0.1:${PORT}:80" \
+    -v "$VCL:/etc/varnish/default.vcl:ro" \
+    -e VARNISH_SIZE=256M \
+    "$IMAGE" >/dev/null
+
+  StepSection "Switching Magento to Varnish"
+  magento config:set system/full_page_cache/caching_application 2
+  magento setup:config:set --http-cache-hosts="127.0.0.1:${PORT}" -n
+  magento cache:flush
+
+  local host
+  host="$(site_host)"
+  echo ""
+  echo "Request a page through Varnish:"
+  echo "  curl -sI -H 'Host: ${host}' -H 'X-Forwarded-Proto: https' http://127.0.0.1:${PORT}/"
+  echo "Watch purges: magento-varnish purges"
+  echo "Stop and switch back: magento-varnish stop"
+}
+
+function stop() {
+  StepSection "Removing ${NAME}"
+  docker rm -f "$NAME" >/dev/null 2>&1 || true
+
+  StepSection "Switching Magento back to the built in full page cache"
+  magento config:set system/full_page_cache/caching_application 1
+  magento cache:flush
+  echo "http_cache_hosts stays in app/etc/env.php, it is ignored with the built in cache"
+}
+
+function status() {
+  docker ps --filter "name=^${NAME}$" --format '{{.Names}}  {{.Status}}  {{.Ports}}'
+  magento config:show system/full_page_cache/caching_application
+}
+
+[[ -f "$ROOT/bin/magento" ]] || Fail "Run this from a Magento root"
+
+case "${1}" in
+  start) start ;;
+  stop) stop ;;
+  status) status ;;
+  purges) docker exec -it "$NAME" varnishlog -g request -q 'ReqMethod eq "PURGE"' ;;
+  vcl) echo "$VCL" ;;
+  *) echo "Usage: magento-varnish start|stop|status|purges|vcl" ;;
+esac

@@ -1,6 +1,6 @@
 ---
 Site: 
-Updated: 2026-03-30
+Updated: 2026-12-27
 ---
 
 
@@ -19,6 +19,14 @@ Syncs all bin scripts to `~/bin/`.
 ## add-editorconfig
 
 Creates an editorconfig based on the type of project.
+
+## Magento `magento-varnish`
+
+Starts and stops a temporary Varnish in Docker in front of the Magento site of the current folder. See [Varnish](../magento/README.md#varnish) for the steps.
+
+```sh
+magento-varnish start|stop|status|purges|vcl
+```
 
 ## Git
 
